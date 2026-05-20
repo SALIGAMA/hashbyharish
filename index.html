@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HashByHarish — Cryptographic Hash Calculator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .brand-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .brand-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 0 24px rgba(99,102,241,0.4);
+    }
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #6366f1, #a78bfa, #e879f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+    h1 span {
+      background: linear-gradient(135deg, #a78bfa, #e879f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.85rem;
+      margin-top: 6px;
+      letter-spacing: 0.03em;
+    }
+    .badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #1e1b4b, #2e1065);
+      border: 1px solid #4c1d95;
+      color: #c4b5fd;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 20px;
+      margin-top: 8px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+      background: #1e2130;
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: #94a3b8;
+      transition: all 0.2s;
+      border: none;
+      background: transparent;
+    }
+    .tab.active {
+      background: #6366f1;
+      color: #fff;
+      font-weight: 600;
+    }
+    .tab:hover:not(.active) { background: #2a2f45; color: #e2e8f0; }
+
+    /* Panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Drop Zone */
+    .dropzone {
+      border: 2px dashed #3b4263;
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+      background: #1e2130;
+      position: relative;
+    }
+    .dropzone:hover, .dropzone.drag-over {
+      border-color: #6366f1;
+      background: #1e2138;
+    }
+    .dropzone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .dropzone .icon { font-size: 3rem; margin-bottom: 12px; }
+    .dropzone .drop-label { font-size: 1.1rem; color: #cbd5e1; margin-bottom: 6px; }
+    .dropzone .drop-sub { font-size: 0.8rem; color: #64748b; }
+
+    /* File info */
+    .file-info {
+      display: none;
+      background: #1e2130;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-top: 14px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+    }
+    .file-info.visible { display: flex; }
+    .file-icon { font-size: 1.8rem; }
+    .file-meta { flex: 1; }
+    .file-name { font-weight: 600; font-size: 0.95rem; word-break: break-all; }
+    .file-size { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
+    .clear-btn {
+      background: #3b4263; border: none; color: #e2e8f0; border-radius: 6px;
+      padding: 6px 12px; cursor: pointer; font-size: 0.8rem;
+    }
+    .clear-btn:hover { background: #ef4444; }
+
+    /* Text input */
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      background: #1e2130;
+      border: 2px solid #3b4263;
+      border-radius: 10px;
+      padding: 14px;
+      color: #e2e8f0;
+      font-family: monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: #6366f1; }
+    textarea::placeholder { color: #475569; }
+
+    .encoding-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .encoding-row select {
+      background: #1e2130; border: 1px solid #3b4263; color: #e2e8f0;
+      border-radius: 6px; padding: 4px 10px; font-size: 0.85rem; outline: none;
+    }
+
+    /* Calculate button */
+    .calc-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px;
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .calc-btn:hover { opacity: 0.9; }
+    .calc-btn:active { transform: scale(0.98); }
+    .calc-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Progress */
+    .progress-wrap {
+      display: none;
+      margin-top: 16px;
+      background: #1e2130;
+      border-radius: 8px;
+      overflow: hidden;
+      height: 6px;
+    }
+    .progress-wrap.visible { display: block; }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #6366f1, #a78bfa);
+      transition: width 0.3s;
+      width: 0%;
+    }
+
+    /* Results */
+    .results {
+      margin-top: 24px;
+      display: none;
+    }
+    .results.visible { display: block; }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .results-title { font-weight: 700; font-size: 1rem; color: #a78bfa; }
+    .copy-all-btn {
+      background: #2a2f45; border: 1px solid #3b4263; color: #94a3b8;
+      border-radius: 6px; padding: 5px 12px; font-size: 0.8rem; cursor: pointer;
+    }
+    .copy-all-btn:hover { background: #3b4263; color: #e2e8f0; }
+
+    /* Algorithm groups */
+    .alg-group { margin-bottom: 20px; }
+    .alg-group-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      margin-bottom: 8px;
+      padding-left: 4px;
+    }
+
+    .hash-row {
+      background: #1e2130;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid #2a2f45;
+      transition: border-color 0.2s;
+    }
+    .hash-row:hover { border-color: #3b4263; }
+
+    .hash-label {
+      width: 100px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #6366f1;
+      flex-shrink: 0;
+    }
+    .hash-value {
+      flex: 1;
+      font-family: 'Courier New', monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      word-break: break-all;
+    }
+    .hash-value.computing { color: #475569; font-style: italic; }
+    .copy-btn {
+      background: #2a2f45; border: none; color: #94a3b8;
+      border-radius: 5px; padding: 4px 9px; font-size: 0.75rem; cursor: pointer;
+      flex-shrink: 0; transition: all 0.15s;
+    }
+    .copy-btn:hover { background: #6366f1; color: #fff; }
+    .copy-btn.copied { background: #22c55e; color: #fff; }
+
+    /* Compare section */
+    .compare-section {
+      margin-top: 20px;
+      background: #1e2130;
+      border-radius: 10px;
+      padding: 16px;
+      border: 1px solid #2a2f45;
+    }
+    .compare-title { font-size: 0.85rem; font-weight: 600; color: #94a3b8; margin-bottom: 10px; }
+    .compare-row { display: flex; gap: 8px; }
+    .compare-input {
+      flex: 1; background: #0f1117; border: 1px solid #3b4263; color: #e2e8f0;
+      border-radius: 6px; padding: 8px 12px; font-family: monospace; font-size: 0.82rem; outline: none;
+    }
+    .compare-input:focus { border-color: #6366f1; }
+    .compare-result {
+      margin-top: 10px; font-size: 0.85rem; padding: 8px 12px; border-radius: 6px; display: none;
+    }
+    .compare-result.match { background: #14532d; color: #4ade80; display: block; }
+    .compare-result.no-match { background: #450a0a; color: #f87171; display: block; }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid #3b4263; border-top-color: #6366f1;
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center; margin-top: 40px; font-size: 0.75rem; color: #334155;
+    }
+    footer a { color: #6366f1; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="brand">
+    <div class="brand-logo">
+      <div class="brand-icon">#</div>
+      <h1>Hash<span>ByHarish</span></h1>
+    </div>
+    <p class="subtitle">Cryptographic hash calculator — MD5, SHA-1, SHA-2, SHA-3, RIPEMD & more</p>
+    <div class="badge">100% Local · No Upload · Open Source</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('file')">File</button>
+    <button class="tab" onclick="switchTab('text')">Text</button>
+  </div>
+
+  <!-- FILE PANEL -->
+  <div id="panel-file" class="panel active">
+    <div class="dropzone" id="dropzone"
+         ondragover="handleDragOver(event)"
+         ondragleave="handleDragLeave(event)"
+         ondrop="handleDrop(event)">
+      <input type="file" id="fileInput" onchange="handleFileSelect(event)" />
+      <div class="icon">📄</div>
+      <div class="drop-label">Drop any file here, or click to browse</div>
+      <div class="drop-sub">Supports all file types — PDF, DOCX, images, binaries, etc.</div>
+    </div>
+
+    <div class="file-info" id="fileInfo">
+      <div class="file-icon" id="fileIcon">📄</div>
+      <div class="file-meta">
+        <div class="file-name" id="fileName"></div>
+        <div class="file-size" id="fileSize"></div>
+      </div>
+      <button class="clear-btn" onclick="clearFile()">Remove</button>
+    </div>
+
+    <button class="calc-btn" id="calcFileBtn" onclick="computeFileHashes()" disabled>
+      Calculate Hashes
+    </button>
+  </div>
+
+  <!-- TEXT PANEL -->
+  <div id="panel-text" class="panel">
+    <textarea id="textInput" placeholder="Enter or paste any text here…" oninput="onTextChange()"></textarea>
+    <div class="encoding-row">
+      Encoding:
+      <select id="encodingSelect">
+        <option value="UTF-8">UTF-8</option>
+        <option value="Latin1">Latin-1</option>
+      </select>
+    </div>
+    <button class="calc-btn" id="calcTextBtn" onclick="computeTextHashes()" disabled>
+      Calculate Hashes
+    </button>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results">
+    <div class="results-header">
+      <span class="results-title">Hash Results</span>
+      <button class="copy-all-btn" onclick="copyAll()">Copy All</button>
+    </div>
+
+    <div class="alg-group">
+      <div class="alg-group-title">MD Family</div>
+      <div class="hash-row"><span class="hash-label">MD5</span><span class="hash-value" id="hash-MD5">—</span><button class="copy-btn" onclick="copyHash('MD5')">Copy</button></div>
+    </div>
+
+    <div class="alg-group">
+      <div class="alg-group-title">SHA-1</div>
+      <div class="hash-row"><span class="hash-label">SHA-1</span><span class="hash-value" id="hash-SHA1">—</span><button class="copy-btn" onclick="copyHash('SHA1')">Copy</button></div>
+    </div>
+
+    <div class="alg-group">
+      <div class="alg-group-title">SHA-2 Family</div>
+      <div class="hash-row"><span class="hash-label">SHA-224</span><span class="hash-value" id="hash-SHA224">—</span><button class="copy-btn" onclick="copyHash('SHA224')">Copy</button></div>
+      <div class="hash-row"><span class="hash-label">SHA-256</span><span class="hash-value" id="hash-SHA256">—</span><button class="copy-btn" onclick="copyHash('SHA256')">Copy</button></div>
+      <div class="hash-row"><span class="hash-label">SHA-384</span><span class="hash-value" id="hash-SHA384">—</span><button class="copy-btn" onclick="copyHash('SHA384')">Copy</button></div>
+      <div class="hash-row"><span class="hash-label">SHA-512</span><span class="hash-value" id="hash-SHA512">—</span><button class="copy-btn" onclick="copyHash('SHA512')">Copy</button></div>
+    </div>
+
+    <div class="alg-group">
+      <div class="alg-group-title">SHA-3 Family (Keccak)</div>
+      <div class="hash-row"><span class="hash-label">SHA3-224</span><span class="hash-value" id="hash-SHA3-224">—</span><button class="copy-btn" onclick="copyHash('SHA3-224')">Copy</button></div>
+      <div class="hash-row"><span class="hash-label">SHA3-256</span><span class="hash-value" id="hash-SHA3-256">—</span><button class="copy-btn" onclick="copyHash('SHA3-256')">Copy</button></div>
+      <div class="hash-row"><span class="hash-label">SHA3-384</span><span class="hash-value" id="hash-SHA3-384">—</span><button class="copy-btn" onclick="copyHash('SHA3-384')">Copy</button></div>
+      <div class="hash-row"><span class="hash-label">SHA3-512</span><span class="hash-value" id="hash-SHA3-512">—</span><button class="copy-btn" onclick="copyHash('SHA3-512')">Copy</button></div>
+    </div>
+
+    <div class="alg-group">
+      <div class="alg-group-title">RIPEMD</div>
+      <div class="hash-row"><span class="hash-label">RIPEMD-160</span><span class="hash-value" id="hash-RIPEMD160">—</span><button class="copy-btn" onclick="copyHash('RIPEMD160')">Copy</button></div>
+    </div>
+
+    <!-- Compare -->
+    <div class="compare-section">
+      <div class="compare-title">Verify / Compare Hash</div>
+      <div class="compare-row">
+        <input type="text" class="compare-input" id="compareInput"
+               placeholder="Paste a known hash value to compare…"
+               oninput="compareHash()" />
+      </div>
+      <div class="compare-result" id="compareResult"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  &copy; 2025 <strong>HashByHarish</strong> &mdash; All processing is done locally in your browser. No data is uploaded anywhere.
+  &nbsp;·&nbsp; Built by Harish
+</footer>
+
+<script>
+  let currentFile = null;
+  let currentHashes = {};
+
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['file','text'][i] === tab));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + tab).classList.add('active');
+    hideResults();
+  }
+
+  // ── Drag & Drop ───────────────────────────────────────────────────────────
+  function handleDragOver(e) {
+    e.preventDefault();
+    document.getElementById('dropzone').classList.add('drag-over');
+  }
+  function handleDragLeave() {
+    document.getElementById('dropzone').classList.remove('drag-over');
+  }
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropzone').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) setFile(file);
+  }
+  function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) setFile(file);
+  }
+
+  function setFile(file) {
+    currentFile = file;
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileSize').textContent = formatBytes(file.size) + ' · ' + (file.type || 'unknown type');
+    document.getElementById('fileIcon').textContent = fileIcon(file.name);
+    document.getElementById('fileInfo').classList.add('visible');
+    document.getElementById('calcFileBtn').disabled = false;
+    hideResults();
+  }
+
+  function clearFile() {
+    currentFile = null;
+    document.getElementById('fileInput').value = '';
+    document.getElementById('fileInfo').classList.remove('visible');
+    document.getElementById('calcFileBtn').disabled = true;
+    hideResults();
+  }
+
+  function onTextChange() {
+    const hasText = document.getElementById('textInput').value.length > 0;
+    document.getElementById('calcTextBtn').disabled = !hasText;
+    hideResults();
+  }
+
+  // ── File icon helper ───────────────────────────────────────────────────────
+  function fileIcon(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    const map = {
+      pdf: '📕', doc: '📝', docx: '📝', xls: '📊', xlsx: '📊',
+      ppt: '📊', pptx: '📊', txt: '📄', csv: '📊',
+      jpg: '🖼️', jpeg: '🖼️', png: '🖼️', gif: '🖼️', webp: '🖼️', svg: '🖼️',
+      mp3: '🎵', mp4: '🎬', wav: '🎵', mov: '🎬', avi: '🎬',
+      zip: '🗜️', tar: '🗜️', gz: '🗜️', rar: '🗜️',
+      js: '📜', ts: '📜', py: '🐍', java: '☕', html: '🌐', css: '🎨',
+      json: '📋', xml: '📋', yml: '📋', yaml: '📋',
+      exe: '⚙️', dmg: '💿', iso: '💿',
+    };
+    return map[ext] || '📄';
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1073741824) return (bytes / 1048576).toFixed(2) + ' MB';
+    return (bytes / 1073741824).toFixed(2) + ' GB';
+  }
+
+  // ── Compute hashes for FILE ────────────────────────────────────────────────
+  async function computeFileHashes() {
+    if (!currentFile) return;
+    showProgress();
+    setComputingState();
+
+    const arrayBuffer = await readFileAsArrayBuffer(currentFile);
+    setProgress(15);
+
+    const wordArray = arrayBufferToWordArray(arrayBuffer);
+    setProgress(25);
+
+    await runAllHashes(wordArray, arrayBuffer);
+    finishProgress();
+  }
+
+  // ── Compute hashes for TEXT ────────────────────────────────────────────────
+  async function computeTextHashes() {
+    const text = document.getElementById('textInput').value;
+    if (!text) return;
+    showProgress();
+    setComputingState();
+
+    const enc = document.getElementById('encodingSelect').value;
+    const wordArray = enc === 'Latin1'
+      ? CryptoJS.enc.Latin1.parse(text)
+      : CryptoJS.enc.Utf8.parse(text);
+
+    const encoder = new TextEncoder();
+    const arrayBuffer = encoder.encode(text).buffer;
+    setProgress(20);
+
+    await runAllHashes(wordArray, arrayBuffer);
+    finishProgress();
+  }
+
+  // ── Core: run all algorithms ───────────────────────────────────────────────
+  async function runAllHashes(wordArray, arrayBuffer) {
+    currentHashes = {};
+
+    // CryptoJS algorithms (synchronous)
+    const cryptoJsAlgs = [
+      ['MD5',      () => CryptoJS.MD5(wordArray)],
+      ['SHA1',     () => CryptoJS.SHA1(wordArray)],
+      ['SHA224',   () => CryptoJS.SHA224(wordArray)],
+      ['SHA256',   () => CryptoJS.SHA256(wordArray)],
+      ['SHA384',   () => CryptoJS.SHA384(wordArray)],
+      ['SHA512',   () => CryptoJS.SHA512(wordArray)],
+      ['SHA3-224', () => CryptoJS.SHA3(wordArray, { outputLength: 224 })],
+      ['SHA3-256', () => CryptoJS.SHA3(wordArray, { outputLength: 256 })],
+      ['SHA3-384', () => CryptoJS.SHA3(wordArray, { outputLength: 384 })],
+      ['SHA3-512', () => CryptoJS.SHA3(wordArray, { outputLength: 512 })],
+      ['RIPEMD160',() => CryptoJS.RIPEMD160(wordArray)],
+    ];
+
+    const total = cryptoJsAlgs.length;
+    for (let i = 0; i < cryptoJsAlgs.length; i++) {
+      const [name, fn] = cryptoJsAlgs[i];
+      const hash = fn().toString(CryptoJS.enc.Hex);
+      currentHashes[name] = hash;
+      document.getElementById('hash-' + name).textContent = hash;
+      document.getElementById('hash-' + name).classList.remove('computing');
+      setProgress(25 + Math.round(((i + 1) / total) * 75));
+      // yield to keep UI responsive for large files
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    showResults();
+  }
+
+  // ── Progress helpers ───────────────────────────────────────────────────────
+  function showProgress() {
+    document.getElementById('progressWrap').classList.add('visible');
+    setProgress(0);
+  }
+  function setProgress(pct) {
+    document.getElementById('progressBar').style.width = pct + '%';
+  }
+  function finishProgress() {
+    setProgress(100);
+    setTimeout(() => {
+      document.getElementById('progressWrap').classList.remove('visible');
+      setProgress(0);
+    }, 600);
+  }
+
+  function setComputingState() {
+    const ids = ['MD5','SHA1','SHA224','SHA256','SHA384','SHA512',
+                 'SHA3-224','SHA3-256','SHA3-384','SHA3-512','RIPEMD160'];
+    ids.forEach(id => {
+      const el = document.getElementById('hash-' + id);
+      el.textContent = 'Computing…';
+      el.classList.add('computing');
+    });
+    showResults();
+  }
+
+  function showResults() {
+    document.getElementById('results').classList.add('visible');
+  }
+  function hideResults() {
+    document.getElementById('results').classList.remove('visible');
+    document.getElementById('compareResult').classList.remove('match', 'no-match');
+    document.getElementById('compareResult').style.display = 'none';
+    document.getElementById('compareInput').value = '';
+    currentHashes = {};
+  }
+
+  // ── Copy helpers ───────────────────────────────────────────────────────────
+  function copyHash(name) {
+    const val = currentHashes[name];
+    if (!val) return;
+    navigator.clipboard.writeText(val).then(() => {
+      const btn = document.querySelector(`[onclick="copyHash('${name}')"]`);
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    });
+  }
+
+  function copyAll() {
+    const lines = Object.entries(currentHashes).map(([k, v]) => `${k.padEnd(12)}: ${v}`).join('\n');
+    if (!lines) return;
+    navigator.clipboard.writeText(lines).then(() => {
+      const btn = document.querySelector('.copy-all-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy All', 1500);
+    });
+  }
+
+  // ── Compare / Verify ──────────────────────────────────────────────────────
+  function compareHash() {
+    const input = document.getElementById('compareInput').value.trim().toLowerCase();
+    const resultEl = document.getElementById('compareResult');
+    if (!input || Object.keys(currentHashes).length === 0) {
+      resultEl.classList.remove('match', 'no-match');
+      resultEl.style.display = 'none';
+      return;
+    }
+    const match = Object.entries(currentHashes).find(([alg, hash]) => hash.toLowerCase() === input);
+    if (match) {
+      resultEl.textContent = `✓ Match found! Algorithm: ${match[0]}`;
+      resultEl.classList.add('match');
+      resultEl.classList.remove('no-match');
+    } else {
+      resultEl.textContent = '✗ No match found in any algorithm';
+      resultEl.classList.add('no-match');
+      resultEl.classList.remove('match');
+    }
+    resultEl.style.display = 'block';
+  }
+
+  // ── Utilities ─────────────────────────────────────────────────────────────
+  function readFileAsArrayBuffer(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = e => resolve(e.target.result);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function arrayBufferToWordArray(ab) {
+    const u8 = new Uint8Array(ab);
+    const words = [];
+    for (let i = 0; i < u8.length; i += 4) {
+      words.push(
+        ((u8[i]     || 0) << 24) |
+        ((u8[i + 1] || 0) << 16) |
+        ((u8[i + 2] || 0) <<  8) |
+         (u8[i + 3] || 0)
+      );
+    }
+    return CryptoJS.lib.WordArray.create(words, u8.length);
+  }
+</script>
+</body>
+</html>
